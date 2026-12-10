@@ -13,7 +13,7 @@ namespace Deportes
         static readonly string[] Pestanas = { "LALIGA", "2ª DIV.", "PREMIER", "LIGUE 1", "SERIE A", "NBA" };
         static readonly string[] Nombres = { "LaLiga", "Segunda División", "Premier League", "Ligue 1", "Serie A", "NBA" };
 
-        public int Liga, Dia, AbrirAlCargar = -1;
+        public int Liga, Dia, AbrirAlCargar = -1, Bajar;
         public Size Ventana = Size.Empty;
 
         Barra barra = new Barra(), pie = new Barra();
@@ -89,7 +89,7 @@ namespace Deportes
             Boton x = new Boton("", new Accion(Salir));
             x.Dibujo = Dibujo.Cerrar;
             x.R = new Rectangle(W - cerrar - m, m, cerrar, alto);
-            int act = 70;
+            int act = 62;
             Boton r = new Boton("ACT.", new Accion(Recargar));
             r.R = new Rectangle(x.R.X - act - m, m, act, alto);
             if (cargando) r.Texto = "...";
@@ -106,7 +106,7 @@ namespace Deportes
             }
             else
             {
-                int flecha = 50, fecha = Math.Max(90, W / 9);
+                int flecha = 46, fecha = Math.Max(84, W / 10);
                 Boton der = new Boton("", new Accion(DiaSiguiente));
                 der.Dibujo = Dibujo.Derecha;
                 der.R = new Rectangle(r.R.X - flecha - m * 3, m, flecha, alto);
@@ -124,7 +124,7 @@ namespace Deportes
                     p.R = new Rectangle(m + i * ancho, m, ancho - m, alto);
                     p.Activo = i == Liga;
                     p.Punto = EnJuego(Claves[i]) > 0;
-                    p.Fuente = ancho < 84 ? Tema.PequenaN : Tema.NormalN;
+                    p.Fuente = ancho < 90 ? Tema.PequenaN : Tema.NormalN;
                     b.Add(p);
                 }
                 b.Add(izq); b.Add(f); b.Add(der);
@@ -374,7 +374,8 @@ namespace Deportes
                         case "X": filas.Add(new Fila(Tipo.Texto, c, 56)); break;
                     }
                 }
-                lista.Poner(filas, silencioso ? lista.Desplazamiento : 0);
+                lista.Poner(filas, silencioso ? lista.Desplazamiento : Bajar);
+                Bajar = 0;
             });
         }
 

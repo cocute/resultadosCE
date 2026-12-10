@@ -5,7 +5,7 @@ namespace Deportes
 {
     static class Program
     {
-        // Opciones (para pruebas): -liga N  -dia N  -abrir N  -ventana 800x480
+        // Opciones (para pruebas): -liga N  -dia N  -abrir N  -bajar PIXELES  -ventana 800x480
         [MTAThread]
         static void Main(string[] args)
         {
@@ -19,6 +19,7 @@ namespace Deportes
                     if (a == "-liga") f.Liga = int.Parse(v);
                     else if (a == "-dia") f.Dia = int.Parse(v);
                     else if (a == "-abrir") f.AbrirAlCargar = int.Parse(v);
+                    else if (a == "-bajar") f.Bajar = int.Parse(v);
                     else if (a == "-ventana")
                     {
                         string[] p = v.ToLower().Split('x');

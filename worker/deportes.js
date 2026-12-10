@@ -236,7 +236,8 @@ function baloncesto(s, casa, fuera, st, idCasa, out) {
   const ef = eq.find(t => t !== ec);
   if (ec && ef) {
     const val = (t, n) => { const x = (t.statistics || []).find(z => z.name === n); return x ? x.displayValue : null; };
-    const filas = NOMBRES.map(([n, et]) => [val(ec, n), et, val(ef, n)]).filter(f => f[0] != null && f[2] != null);
+    const pct = (v, n) => v != null && /Pct$/.test(n) && !/%/.test(v) ? v + "%" : v;
+    const filas = NOMBRES.map(([n, et]) => [pct(val(ec, n), n), et, pct(val(ef, n), n)]).filter(f => f[0] != null && f[2] != null);
     if (filas.length) { out.push(linea("S", "Estadísticas")); for (const f of filas) out.push(linea("K", ...f)); }
   }
   // Jugadores

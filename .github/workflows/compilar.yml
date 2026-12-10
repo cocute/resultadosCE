@@ -64,6 +64,8 @@ jobs:
               $d = $elegido[$k][0]; $j = $elegido[$k][1]
               Captura "3-lista-$k" @("-liga","$n","-dia","$d")
               Captura "4-partido-$k" @("-liga","$n","-dia","$d","-abrir","$j")
+              if ($k -eq "nba") { Captura "5-partido-nba-jugadores" @("-liga","$n","-dia","$d","-abrir","$j","-bajar","1000") }
+              if ($k -eq "esp.1" -or $k -eq "esp.2") { Captura "5-partido-$k-mas" @("-liga","$n","-dia","$d","-abrir","$j","-bajar","330") }
             }
           }
 

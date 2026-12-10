@@ -97,7 +97,7 @@ namespace Deportes
                     Tema.Escribir(g, b.Texto, b.Fuente ?? Tema.NormalN, texto, new Rectangle(r.X + 20 + 2 * t, r.Y, r.Width - 24 - 2 * t, r.Height), Alin.Izquierda);
                     break;
                 default:
-                    Rectangle rt = new Rectangle(r.X + 6, r.Y, r.Width - 12, r.Height);
+                    Rectangle rt = new Rectangle(r.X + 2, r.Y, r.Width - 4, r.Height);
                     Tema.Escribir(g, b.Texto, b.Fuente ?? Tema.NormalN, texto, rt, b.Alin);
                     break;
             }
