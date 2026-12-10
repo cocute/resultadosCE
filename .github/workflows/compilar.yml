@@ -16,9 +16,6 @@ jobs:
         with:
           node-version: 22
 
-      - name: Sondear ESPN
-        run: node pruebas/sondear.mjs
-
       - name: Probar el Worker con datos reales de ESPN
         run: node pruebas/volcar.mjs
 

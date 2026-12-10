@@ -85,13 +85,19 @@ async function jornada(dia) {
   dia = Math.max(-60, Math.min(60, Math.round(dia)));
   const objetivo = ymd(new Date(Date.now() + dia * 864e5));
   // ESPN usa fechas de EE. UU.: pedimos también el día anterior y nos quedamos con los partidos del día en hora de Madrid
-  const rango = sumaDias(objetivo, -1) + "-" + objetivo;
   const largo = new Intl.DateTimeFormat("es-ES", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(fechaUTC(objetivo));
   const corto = dia === 0 ? "Hoy" : dia === -1 ? "Ayer" : dia === 1 ? "Mañana"
     : new Intl.DateTimeFormat("es-ES", { timeZone: "UTC", weekday: "short", day: "numeric" }).format(fechaUTC(objetivo));
   const out = [linea("D", largo.charAt(0).toUpperCase() + largo.slice(1), corto, dia, hora(new Date()))];
-  const res = await Promise.all(LIGAS.map(([liga, , dep]) =>
-    espn(`${ESPN}${dep}/${liga}/scoreboard?dates=${rango}&limit=300`).catch(e => ({ error: e.message + (e.cause ? " (" + (e.cause.code || e.cause.message) + ")" : "") }))));
+  // (ESPN no admite rangos de fechas: dos peticiones por liga)
+  const res = await Promise.all(LIGAS.map(async ([liga, , dep]) => {
+    try {
+      const dos = await Promise.all([sumaDias(objetivo, -1), objetivo].map(f => espn(`${ESPN}${dep}/${liga}/scoreboard?dates=${f}`)));
+      const vistos = new Set(), events = [];
+      for (const r of dos) for (const ev of r.events || []) if (!vistos.has(ev.id)) { vistos.add(ev.id); events.push(ev); }
+      return { events };
+    } catch (e) { return { error: e.message + (e.cause ? " (" + (e.cause.code || e.cause.message) + ")" : "") }; }
+  }));
   LIGAS.forEach(([liga, nombre, dep], i) => {
     const r = res[i];
     out.push(linea("L", liga, nombre, r.error ? "error" : "", r.error || ""));
