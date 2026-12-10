@@ -8,18 +8,21 @@ New-Item -ItemType Directory -Force $tmp | Out-Null
 $msi = Join-Path $tmp "NETCFSetupv35.msi"
 
 if (-not (Test-Path $msi)) {
-  $url = "https://download.microsoft.com/download/c/b/e/cbe1c611-7f2f-4bcf-921d-2df718591e1e/NETCFSetupv35.msi"
-  try { Invoke-WebRequest $url -Method Head -UseBasicParsing | Out-Null } catch { Write-Host "Enlace directo no disponible: $_"; $url = $null }
-  if (-not $url) { foreach ($p in @("https://www.microsoft.com/en-us/download/details.aspx?id=65", "https://www.microsoft.com/en-us/download/confirmation.aspx?id=65")) {
+  # Microsoft ya no lo sirve: se prueba el enlace original y copias de archive.org (se verifica la firma de Microsoft)
+  $orig = "download.microsoft.com/download/c/b/e/cbe1c611-7f2f-4bcf-921d-2df718591e1e/NETCFSetupv35.msi"
+  $urls = @("https://$orig", "https://web.archive.org/web/2020id_/http://$orig", "https://web.archive.org/web/2015id_/http://$orig", "https://web.archive.org/web/2010id_/http://$orig")
+  foreach ($url in $urls) {
     try {
-      $html = (Invoke-WebRequest $p -UseBasicParsing).Content -replace '\\/', '/' -replace '\\u002F', '/'
-      $m = [regex]::Match($html, 'https://download\.microsoft\.com/[^"''\s<>]+?NETCFSetupv35\.msi')
-      if ($m.Success) { $url = $m.Value; break }
-    } catch { Write-Host "No se pudo leer $p : $_" }
-  } }
-  if (-not $url) { throw "No encuentro el enlace de NETCFSetupv35.msi en el Centro de descargas de Microsoft" }
-  Write-Host "Descargando $url"
-  Invoke-WebRequest $url -OutFile $msi -UseBasicParsing
+      Write-Host "Descargando $url"
+      Invoke-WebRequest $url -OutFile $msi -UseBasicParsing
+      $firma = Get-AuthenticodeSignature $msi
+      Write-Host "Firma: $($firma.Status) $($firma.SignerCertificate.Subject)"
+      if ($firma.SignerCertificate.Subject -match 'O=Microsoft Corporation') { break }
+      Write-Host "Firma no válida, se descarta"
+    } catch { Write-Host "  falló: $_" }
+    Remove-Item $msi -ErrorAction SilentlyContinue
+  }
+  if (-not (Test-Path $msi)) { throw "No se pudo descargar NETCFSetupv35.msi" }
 }
 
 $ext = Join-Path $tmp "x"
