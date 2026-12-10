@@ -17,7 +17,7 @@ if (-not (Test-Path $msi)) {
       Invoke-WebRequest $url -OutFile $msi -UseBasicParsing
       $firma = Get-AuthenticodeSignature $msi
       Write-Host "Firma: $($firma.Status) $($firma.SignerCertificate.Subject)"
-      if ($firma.SignerCertificate.Subject -match 'O=Microsoft Corporation') { break }
+      if ($firma.Status -eq 'Valid' -and $firma.SignerCertificate.Subject -match 'O=Microsoft Corporation') { break }
       Write-Host "Firma no válida, se descarta"
     } catch { Write-Host "  falló: $_" }
     Remove-Item $msi -ErrorAction SilentlyContinue
