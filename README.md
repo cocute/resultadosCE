@@ -19,7 +19,7 @@ API pública de ESPN
 El Windows CE no puede conectar con la mayoría de webs actuales (HTTPS moderno) y leer JSON grande le cuesta. El Worker descarga los datos de ESPN y se los pasa a la pantalla en un texto muy simple por HTTP.
 
 ## Puesta en marcha
-1. **Worker**: en Cloudflare, *Workers & Pages → Create → Worker*, llámalo `resultados`, pulsa *Edit code*, pega `worker/deportes.js` y *Deploy*. Comprueba en el navegador `https://resultados.cocute.workers.dev/deportes`. Si le pones otro nombre, cambia `servidor=` en `Resultados.ini`.
+1. **Worker**: en Cloudflare, *Workers & Pages → Create → Worker*, conéctalo a este repositorio (*Import a repository* → `cocute/resultadosCE`) con el nombre `resultadosce`: se despliega solo en cada push gracias a `wrangler.jsonc`. También vale crearlo a mano y pegar `worker/deportes.js`. Comprueba en el navegador `https://resultadosce.cocute.workers.dev/deportes`. Si le pones otro nombre, cambia `servidor=` en `Resultados.ini`.
 2. **App**: descarga `Resultados-WinCE.zip` de Releases, descomprímelo en una tarjeta SD y ejecuta `Resultados.exe` en el coche (instrucciones en `LEEME.txt`). Si dice que falta .NET, instala antes el `.cab` incluido.
 
 ## Compilar

@@ -1,7 +1,7 @@
 // Worker de Cloudflare para la app "Resultados CE" (Windows CE del coche).
 //   GET /deportes?dia=0                    -> partidos del día (0 hoy, -1 ayer, 1 mañana...)
 //   GET /deportes/partido?liga=esp.1&id=N  -> detalle de un partido (goles, tarjetas, estadísticas...)
-// Crear en Cloudflare: Workers & Pages -> Create -> Worker, pegar este archivo y Deploy. No necesita secretos.
+// Se despliega solo desde GitHub (wrangler.jsonc). No necesita secretos.
 
 export default {
   async fetch(req) {

@@ -11,7 +11,7 @@ namespace Deportes
 {
     public static class Api
     {
-        public static string Servidor = "http://resultados.cocute.workers.dev";
+        public static string Servidor = "http://resultadosce.cocute.workers.dev";
         public static int Refresco = 45; // segundos entre actualizaciones si hay partidos en juego
 
         public static string Carpeta
