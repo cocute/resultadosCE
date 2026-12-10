@@ -91,10 +91,10 @@ async function jornada(dia) {
     : new Intl.DateTimeFormat("es-ES", { timeZone: "UTC", weekday: "short", day: "numeric" }).format(fechaUTC(objetivo));
   const out = [linea("D", largo.charAt(0).toUpperCase() + largo.slice(1), corto, dia, hora(new Date()))];
   const res = await Promise.all(LIGAS.map(([liga, , dep]) =>
-    espn(`${ESPN}${dep}/${liga}/scoreboard?dates=${rango}&limit=300`).catch(e => ({ error: e.message }))));
+    espn(`${ESPN}${dep}/${liga}/scoreboard?dates=${rango}&limit=300`).catch(e => ({ error: e.message + (e.cause ? " (" + (e.cause.code || e.cause.message) + ")" : "") }))));
   LIGAS.forEach(([liga, nombre, dep], i) => {
     const r = res[i];
-    out.push(linea("L", liga, nombre, r.error ? "error" : ""));
+    out.push(linea("L", liga, nombre, r.error ? "error" : "", r.error || ""));
     if (r.error) return;
     const evs = (r.events || []).filter(ev => ymd(new Date(ev.date)) === objetivo).sort((a, b) => new Date(a.date) - new Date(b.date));
     for (const ev of evs) {

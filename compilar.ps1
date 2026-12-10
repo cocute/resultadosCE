@@ -8,14 +8,15 @@ New-Item -ItemType Directory -Force $tmp | Out-Null
 $msi = Join-Path $tmp "NETCFSetupv35.msi"
 
 if (-not (Test-Path $msi)) {
-  $url = $null
-  foreach ($p in @("https://www.microsoft.com/en-us/download/details.aspx?id=65", "https://www.microsoft.com/en-us/download/confirmation.aspx?id=65")) {
+  $url = "https://download.microsoft.com/download/c/b/e/cbe1c611-7f2f-4bcf-921d-2df718591e1e/NETCFSetupv35.msi"
+  try { Invoke-WebRequest $url -Method Head -UseBasicParsing | Out-Null } catch { Write-Host "Enlace directo no disponible: $_"; $url = $null }
+  if (-not $url) { foreach ($p in @("https://www.microsoft.com/en-us/download/details.aspx?id=65", "https://www.microsoft.com/en-us/download/confirmation.aspx?id=65")) {
     try {
       $html = (Invoke-WebRequest $p -UseBasicParsing).Content -replace '\\/', '/' -replace '\\u002F', '/'
       $m = [regex]::Match($html, 'https://download\.microsoft\.com/[^"''\s<>]+?NETCFSetupv35\.msi')
       if ($m.Success) { $url = $m.Value; break }
     } catch { Write-Host "No se pudo leer $p : $_" }
-  }
+  } }
   if (-not $url) { throw "No encuentro el enlace de NETCFSetupv35.msi en el Centro de descargas de Microsoft" }
   Write-Host "Descargando $url"
   Invoke-WebRequest $url -OutFile $msi -UseBasicParsing
@@ -27,6 +28,14 @@ if (-not (Test-Path $ext)) {
   if ($p.ExitCode -ne 0) { throw "msiexec terminó con código $($p.ExitCode)" }
 }
 $mscorlib = Get-ChildItem $ext -Recurse -Filter mscorlib.dll | Where-Object { $_.FullName -match 'WindowsCE' } | Select-Object -First 1
+if (-not $mscorlib) {
+  # La extracción administrativa no trae los ensamblados: instalación normal
+  Write-Host "Instalando NETCFSetupv35.msi..."
+  Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /l*v `"$tmp\instalar.log`"" -Wait
+  $sdk = @("${env:ProgramFiles(x86)}\Microsoft.NET\SDK\CompactFramework", "$env:ProgramFiles\Microsoft.NET\SDK\CompactFramework") | Where-Object { Test-Path $_ }
+  $mscorlib = $sdk | ForEach-Object { Get-ChildItem $_ -Recurse -Filter mscorlib.dll } | Where-Object { $_.FullName -match 'v3\.5.*WindowsCE' } | Select-Object -First 1
+  if ($mscorlib) { $ext = $mscorlib.Directory.Parent.FullName }
+}
 if (-not $mscorlib) {
   Get-ChildItem $ext -Recurse | Select-Object -First 80 FullName | Format-Table -AutoSize | Out-String -Width 300 | Write-Host
   throw "No encuentro mscorlib.dll de Windows CE dentro del MSI"
