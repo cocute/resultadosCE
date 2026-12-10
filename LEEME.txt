@@ -1,0 +1,21 @@
+RESULTADOS CE - Resultados de fútbol y NBA para la pantalla del coche (Windows CE)
+
+INSTALAR
+1. Copia esta carpeta entera a una tarjeta SD o USB (por ejemplo \SDMMC\Resultados).
+2. En el coche abre el explorador de Windows CE y ejecuta Resultados.exe.
+3. Si no arranca y dice que falta .NET, ejecuta antes NETCFv35.wce.armv4i.cab
+   (instala .NET Compact Framework 3.5) y vuelve a abrir Resultados.exe.
+
+USO
+- Pestañas de arriba: LaLiga, 2ª División, Premier, Ligue 1, Serie A y NBA.
+  Un punto verde en la pestaña indica que hay partidos en juego.
+- Flechas < > : día anterior / siguiente. Pulsando la fecha vuelves a hoy.
+- Pulsa un partido para ver goleadores, tarjetas, cambios, estadísticas y alineaciones
+  (en la NBA: parciales, estadísticas y puntos/rebotes/asistencias de cada jugador).
+- Arrastra con el dedo o usa los triángulos de la derecha para subir y bajar.
+- ACT. actualiza. Se actualiza sola cada 45 s si hay partidos en juego.
+- La X de arriba a la derecha cierra la aplicación.
+
+CONEXIÓN
+La pantalla necesita Internet (wifi o compartir datos del móvil).
+La dirección del servidor está en Resultados.ini.

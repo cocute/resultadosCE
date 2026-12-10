@@ -1,0 +1,100 @@
+name: Compilar y probar
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Probar el Worker con datos reales de ESPN
+        run: node pruebas/volcar.mjs
+
+      - name: Compilar para Windows CE (.NET Compact Framework 3.5)
+        shell: pwsh
+        run: ./compilar.ps1 -Version "1.0.${{ github.run_number }}"
+
+      - name: Capturas de pantalla (la misma app ejecutada en Windows)
+        shell: pwsh
+        run: |
+          Copy-Item Resultados.exe.config out/
+          New-Item -ItemType Directory -Force capturas | Out-Null
+          Start-Process node -ArgumentList "pruebas/servidor.mjs","8787" -WindowStyle Hidden
+          Start-Sleep 4
+          Add-Type -AssemblyName System.Drawing
+          function Captura($nombre, [string[]]$opciones) {
+            $p = Start-Process "out/Resultados.exe" -ArgumentList (@("-servidor","http://localhost:8787","-ventana","800x480") + $opciones) -PassThru
+            Start-Sleep 14
+            $bmp = New-Object System.Drawing.Bitmap 800, 480
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+            $bmp.Save("capturas/$nombre.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+            if ($p.HasExited) { Write-Host "::warning::La app se cerró sola en la captura $nombre (código $($p.ExitCode))" } else { Stop-Process $p -Force }
+          }
+          # Busca días recientes con partidos ya jugados para enseñar el detalle
+          $claves = "esp.1","esp.2","eng.1","fra.1","ita.1","nba"
+          $elegido = @{}
+          foreach ($dia in 0, -1, -2, -3, -4, -5, -6) {
+            $t = (Invoke-WebRequest "http://localhost:8787/deportes?dia=$dia" -UseBasicParsing).Content
+            $liga = $null; $i = @{}
+            foreach ($l in $t -split "`n") {
+              $c = $l -split "`t"
+              if ($c[0] -eq "L") { $liga = $c[1]; $i[$liga] = 0 }
+              elseif ($c[0] -eq "P") {
+                if ($c[2] -ne "pre" -and $c[2] -ne "x" -and -not $elegido.ContainsKey($liga)) { $elegido[$liga] = @($dia, $i[$liga]) }
+                $i[$liga]++
+              }
+            }
+          }
+          Captura "1-lista-hoy-laliga" @("-liga","0")
+          Captura "2-lista-hoy-nba" @("-liga","5")
+          for ($n = 0; $n -lt 6; $n++) {
+            $k = $claves[$n]
+            if ($elegido.ContainsKey($k)) {
+              $d = $elegido[$k][0]; $j = $elegido[$k][1]
+              Captura "3-lista-$k" @("-liga","$n","-dia","$d")
+              Captura "4-partido-$k" @("-liga","$n","-dia","$d","-abrir","$j")
+            }
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: capturas/
+
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force paquete/ce, paquete/pc | Out-Null
+          Copy-Item out/Resultados.exe, Resultados.ini, LEEME.txt paquete/ce/
+          if (Test-Path out/NETCFv35.wce.armv4i.cab) { Copy-Item out/NETCFv35.wce.armv4i.cab paquete/ce/ }
+          Copy-Item out/Resultados.exe, Resultados.ini, Resultados.exe.config paquete/pc/
+          Compress-Archive paquete/ce/* Resultados-WinCE.zip
+          Compress-Archive paquete/pc/* Resultados-PC.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resultados
+          path: |
+            Resultados-WinCE.zip
+            Resultados-PC.zip
+
+      - name: Publicar en Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" Resultados-WinCE.zip Resultados-PC.zip capturas/*.png `
+            --title "Resultados CE 1.0.${{ github.run_number }}" `
+            --notes "Resultados-WinCE.zip: para la pantalla del coche (Windows CE). Resultados-PC.zip: la misma app para probar en un PC con Windows." --latest
