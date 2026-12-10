@@ -6,6 +6,10 @@ Resultados del día de **LaLiga, Segunda División, Premier League, Ligue 1, Ser
 - `Resultados-WinCE.zip`: para el coche.
 - `Resultados-PC.zip`: la misma app para probarla en un PC con Windows.
 
+![Lista de partidos](docs/lista.png) ![Detalle de un partido](docs/partido.png)
+![Tarjetas y cambios](docs/partido-tarjetas.png) ![NBA](docs/nba.png)
+![NBA jugadores](docs/nba-jugadores.png)
+
 ## Cómo funciona
 ```
 Pantalla del coche (Resultados.exe, .NET Compact Framework 3.5)

@@ -225,7 +225,7 @@ namespace Deportes
             else if (est == "pre") Tema.Escribir(g, f[3], Tema.Grande, Tema.Gris, re, Alin.Centro);
             else Tema.Escribir(g, f[3], Tema.Normal, Tema.Gris, re, Alin.Centro);
 
-            int izq = re.Right + 10, anchoT = 112;
+            int izq = re.Right + 10, anchoT = 128;
             int mitad = izq + (r.Right - izq) / 2;
             Rectangle rt = new Rectangle(mitad - anchoT / 2, r.Y, anchoT, r.Height);
             float gl = Tema.Numero(f[6]), gv = Tema.Numero(f[7]);
