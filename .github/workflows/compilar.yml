@@ -35,18 +35,23 @@ jobs:
           key: cegcc-arm-${{ env.CEGCC_COMMIT }}-sin-gdb-v1
 
       - name: Recuperar el compilador (release)
+        id: release
         if: steps.cache.outputs.cache-hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download compilador -R "$GITHUB_REPOSITORY" -p cegcc-arm.tar.gz -D /tmp || {
-            echo "::error::Todavía no está el compilador. Espera a que termine el workflow 'Compilador para Windows CE' y relanza este."; exit 1; }
-          sudo tar -C / -xzf /tmp/cegcc-arm.tar.gz
+          if gh release download compilador -R "$GITHUB_REPOSITORY" -p cegcc-arm.tar.gz -D /tmp; then
+            sudo tar -C / -xzf /tmp/cegcc-arm.tar.gz
+          else
+            echo "::warning::Todavía no está el compilador de Windows CE: esta vez solo se publica la versión de PC."
+            echo "falta=1" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Compilar Resultados.exe (radio, Windows CE ARM)
+        if: steps.release.outputs.falta != '1'
         run: |
           export PATH="$CEGCC_PREFIX/bin:$PATH"
-          mkdir -p salida/ce salida/pc
+          mkdir -p salida/ce
           arm-mingw32ce-gcc -O2 -Wall -DUNICODE -D_UNICODE -DUNDER_CE app/resultados.c \
             -o salida/ce/Resultados.exe -lwininet -lm
           arm-mingw32ce-strip salida/ce/Resultados.exe
@@ -56,6 +61,7 @@ jobs:
       - name: Compilar ResultadosPC.exe (prueba en Windows 10/11)
         run: |
           sudo apt-get install -y gcc-mingw-w64-x86-64
+          mkdir -p salida/pc
           x86_64-w64-mingw32-gcc -O2 -municode -mwindows -DUNICODE app/resultados.c \
             -o salida/pc/ResultadosPC.exe -lwininet -lm
           cp Resultados.ini salida/pc/
@@ -68,7 +74,7 @@ jobs:
 
       - name: Empaquetar
         run: |
-          (cd salida/ce && zip -q ../../Resultados-WinCE.zip *)
+          if [ -d salida/ce ]; then (cd salida/ce && zip -q ../../Resultados-WinCE.zip *); fi
           (cd salida/pc && zip -q ../../Resultados-PC.zip *)
 
       - uses: actions/upload-artifact@v4
@@ -83,6 +89,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ ! -f Resultados-WinCE.zip ]; then
+            gh release create "v2.0.${{ github.run_number }}-pc" Resultados-PC.zip capturas/*.png \
+              -R "$GITHUB_REPOSITORY" --title "Resultados 2.0.${{ github.run_number }} (solo PC, para probar)" --prerelease --latest=false \
+              --notes "Versión nativa para probar en un PC con Windows (ResultadosPC.exe). La de la radio sale cuando termine de prepararse el compilador de Windows CE."
+            exit 0
+          fi
           gh release create "v2.0.${{ github.run_number }}" Resultados-WinCE.zip Resultados-PC.zip capturas/*.png \
             -R "$GITHUB_REPOSITORY" --title "Resultados CE 2.0.${{ github.run_number }}" --latest \
             --notes "**Resultados-WinCE.zip**: para la radio (Windows CE, ARM). Copia la carpeta a la tarjeta (por ejemplo \`\\SDMemory\\APPS\\RESULTADOS\\\`) y ejecuta Resultados.exe. **Resultados-PC.zip**: la misma app para probar en un PC con Windows."
