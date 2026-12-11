@@ -1502,6 +1502,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR cmd, int show)
     memset(&wc, 0, sizeof(wc));
     wc.lpfnWndProc = WndProc;
     wc.hInstance = hInst;
+    wc.hIcon = LoadIconW(hInst, MAKEINTRESOURCEW(1));   /* icono de app/resultados.rc */
     wc.lpszClassName = L"ResultadosCE";
     RegisterClassW(&wc);
 #ifndef UNDER_CE

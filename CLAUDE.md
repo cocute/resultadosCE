@@ -13,6 +13,7 @@ App nativa Win32 en C (`app/resultados.c`, un solo fichero) con los resultados d
 
 ## Código
 - Capa de dibujo propia con GDI (solo primitivas que existen en CE) y cairo (`-DPREVIEW`, capturas PNG en Linux con el mismo código).
+- Icono de la app: `app/resultados.ico` (BMP 32 bits, CE no lee PNG) generado con `herramientas/icono.py`, enlazado con windres y `app/resultados.rc`.
 - Iconos dibujados por código. Nada de `swprintf`. Ojo con `\x00ED` seguido de letra hexadecimal: partir la cadena (`L"d\x00ED" L"a"`).
 - Datos de prueba para capturas en `pruebas/datos/`.
 

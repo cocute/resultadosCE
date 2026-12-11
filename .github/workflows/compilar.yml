@@ -52,7 +52,8 @@ jobs:
         run: |
           export PATH="$CEGCC_PREFIX/bin:$PATH"
           mkdir -p salida/ce
-          arm-mingw32ce-gcc -O2 -Wall -DUNICODE -D_UNICODE -DUNDER_CE app/resultados.c \
+          arm-mingw32ce-windres app/resultados.rc -O coff -o /tmp/icono-ce.o
+          arm-mingw32ce-gcc -O2 -Wall -DUNICODE -D_UNICODE -DUNDER_CE app/resultados.c /tmp/icono-ce.o \
             -o salida/ce/Resultados.exe -lwininet -lm
           arm-mingw32ce-strip salida/ce/Resultados.exe
           file salida/ce/Resultados.exe
@@ -62,7 +63,8 @@ jobs:
         run: |
           sudo apt-get install -y gcc-mingw-w64-x86-64
           mkdir -p salida/pc
-          x86_64-w64-mingw32-gcc -O2 -municode -mwindows -DUNICODE app/resultados.c \
+          x86_64-w64-mingw32-windres app/resultados.rc -O coff -o /tmp/icono-pc.o
+          x86_64-w64-mingw32-gcc -O2 -municode -mwindows -DUNICODE app/resultados.c /tmp/icono-pc.o \
             -o salida/pc/ResultadosPC.exe -lwininet -lm
           cp Resultados.ini salida/pc/
 

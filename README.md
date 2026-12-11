@@ -1,4 +1,4 @@
-# Resultados CE
+# <img src="docs/icono.png" width="48" align="top"> Resultados CE
 
 Resultados del día de **LaLiga, Segunda División, Premier League, Ligue 1, Serie A y NBA** para pantallas de coche con **Windows Embedded Compact 7 (Windows CE)**. Al pulsar un partido muestra goleadores, tarjetas, cambios, estadísticas y alineaciones; en la NBA, parciales por cuarto, estadísticas de equipo y la ficha de cada jugador (minutos, puntos, rebotes, asistencias, tiros...).
 
@@ -27,7 +27,7 @@ El Windows CE no puede conectar con la mayoría de webs actuales (HTTPS moderno)
 2. **App**: descarga `Resultados-WinCE.zip` de Releases y copia su contenido a la tarjeta de la radio (instrucciones en `LEEME.txt`).
 
 ## Compilar
-Todo el código de la app está en `app/resultados.c` (un solo fichero, mismo sistema que EstacionCE).
+Todo el código de la app está en `app/resultados.c` (un solo fichero, mismo sistema que EstacionCE). El icono es `app/resultados.ico` (se genera con `python3 herramientas/icono.py`, en formato BMP porque Windows CE no lee iconos PNG) y se mete en los `.exe` con `app/resultados.rc`.
 - `.github/workflows/compilador.yml` compila una vez el compilador **cegcc** (arm-mingw32ce, 1-2 horas) y lo guarda en cache y en la release `compilador`.
 - `.github/workflows/compilar.yml` compila `Resultados.exe` (radio) y `ResultadosPC.exe` (PC), descarga datos reales con el Worker y genera capturas con el mismo código de dibujo (cairo, `-DPREVIEW`). Publica una Release.
 
