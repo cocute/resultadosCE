@@ -3,7 +3,7 @@ name: Compilar Resultados CE
 on:
   push:
     branches: [main]
-    paths: ["app/**", "worker/**", "pruebas/**", "Resultados.ini", "LEEME.txt", ".github/workflows/compilar.yml"]
+    paths: ["app/**", "android/**", "worker/**", "pruebas/**", "Resultados.ini", "LEEME.txt", ".github/workflows/compilar.yml"]
   workflow_dispatch:
   workflow_run:   # en cuanto el compilador cegcc esté listo
     workflows: ["Compilador para Windows CE (cegcc)"]
@@ -17,7 +17,57 @@ env:
   CEGCC_PREFIX: /opt/cegcc
 
 jobs:
+  android:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Clave de firma
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/ks.jks"
+            echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sin secreto ANDROID_KEYSTORE_B64: se firma con una clave temporal (para actualizar habrá que desinstalar antes)."
+            keytool -genkeypair -keystore "$RUNNER_TEMP/ks.jks" -storepass temporal -keypass temporal -alias app \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Resultados" 2>/dev/null
+            echo "KS_PASS=temporal" >> "$GITHUB_ENV"
+          fi
+          echo "KS=$RUNNER_TEMP/ks.jks" >> "$GITHUB_ENV"
+      - name: Compilar la APK
+        run: android/build.sh ${{ github.run_number }}
+      - name: Activar KVM (emulador)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capturas en un emulador Android
+        continue-on-error: true
+        timeout-minutes: 20
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: pruebas/capturas-android.sh android/out/resultados.apk capturas-android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: |
+            android/out/resultados.apk
+            capturas-android/
+
   compilar:
+    needs: android
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-22.04
     steps:
@@ -74,6 +124,11 @@ jobs:
           gcc -DPREVIEW -O1 app/resultados.c -o /tmp/preview $(pkg-config --cflags --libs cairo) -lm
           node pruebas/capturas.mjs /tmp/preview capturas
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+          path: android-salida
+
       - name: Empaquetar
         run: |
           if [ -d salida/ce ]; then (cd salida/ce && zip -q ../../Resultados-WinCE.zip *); fi
@@ -91,12 +146,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cp android-salida/android/out/resultados.apk Resultados-Android.apk
+          shopt -s nullglob
+          CAPS=(capturas/*.png android-salida/capturas-android/*.png)
           if [ ! -f Resultados-WinCE.zip ]; then
-            gh release create "v2.0.${{ github.run_number }}-pc" Resultados-PC.zip capturas/*.png \
+            gh release create "v2.0.${{ github.run_number }}-pc" Resultados-PC.zip Resultados-Android.apk "${CAPS[@]}" \
               -R "$GITHUB_REPOSITORY" --title "Resultados 2.0.${{ github.run_number }} (solo PC, para probar)" --prerelease --latest=false \
               --notes "Versión nativa para probar en un PC con Windows (ResultadosPC.exe). La de la radio sale cuando termine de prepararse el compilador de Windows CE."
             exit 0
           fi
-          gh release create "v2.0.${{ github.run_number }}" Resultados-WinCE.zip Resultados-PC.zip capturas/*.png \
+          gh release create "v2.0.${{ github.run_number }}" Resultados-WinCE.zip Resultados-PC.zip Resultados-Android.apk "${CAPS[@]}" \
             -R "$GITHUB_REPOSITORY" --title "Resultados CE 2.0.${{ github.run_number }}" --latest \
-            --notes "**Resultados-WinCE.zip**: para la radio (Windows CE, ARM). Copia la carpeta a la tarjeta (por ejemplo \`\\SDMemory\\APPS\\RESULTADOS\\\`) y ejecuta Resultados.exe. **Resultados-PC.zip**: la misma app para probar en un PC con Windows."
+            --notes "**Resultados-WinCE.zip**: para la radio (Windows CE, ARM). Copia la carpeta a la tarjeta (por ejemplo \`\\SDMemory\\APPS\\RESULTADOS\\\`) y ejecuta Resultados.exe. **Resultados-PC.zip**: la misma app para probar en un PC con Windows. **Resultados-Android.apk**: la versión para el móvil (vertical); ábrela en el móvil y permite instalar apps de origen desconocido."

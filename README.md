@@ -10,6 +10,10 @@ Resultados del día de **LaLiga, Segunda División, Premier League, Ligue 1, Ser
 ![Tarjetas y cambios](docs/partido-tarjetas.png) ![NBA](docs/nba.png)
 ![NBA jugadores](docs/nba-jugadores.png)
 
+## Versión Android (móvil, vertical)
+
+En `android/` está la misma app para el móvil, en vertical: `Main.java` dibuja todo a mano (mismos iconos, camisetas y colores que la de la radio) y lee los mismos datos del Worker. Se compila sin Gradle (`android/build.sh`) en GitHub Actions y la APK sale en cada release como **Resultados-Android.apk**, junto con capturas hechas en un emulador.
+
 ## Cómo funciona
 ```
 Radio del coche (Resultados.exe, C / Win32 nativo para Windows CE ARM)

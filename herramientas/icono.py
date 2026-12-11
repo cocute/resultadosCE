@@ -83,4 +83,9 @@ for s, b in zip(tam, datos):
 out += b"".join(datos)
 open("app/resultados.ico", "wb").write(out)
 grande.resize((256, 256), Image.LANCZOS).save("docs/icono.png")
+# iconos de la app Android
+import os
+for carpeta, s in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]:
+    os.makedirs(f"android/res/mipmap-{carpeta}", exist_ok=True)
+    grande.resize((s, s), Image.LANCZOS).save(f"android/res/mipmap-{carpeta}/ic.png")
 print("app/resultados.ico", len(out), "bytes")

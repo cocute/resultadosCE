@@ -17,6 +17,11 @@ App nativa Win32 en C (`app/resultados.c`, un solo fichero) con los resultados d
 - Iconos dibujados por código. Nada de `swprintf`. Ojo con `\x00ED` seguido de letra hexadecimal: partir la cadena (`L"d\x00ED" L"a"`).
 - Datos de prueba para capturas en `pruebas/datos/`.
 
+## Android
+- `android/src/es/cocute/resultados/Main.java`: una Activity + una View (`Pantalla`) que dibuja en Canvas, vertical, tamaños en dp. Mismos formatos de datos que la radio.
+- `android/build.sh` compila sin Gradle (aapt2, javac, d8, zipalign, apksigner). Firma con los secretos ANDROID_KEYSTORE_B64/ANDROID_KEYSTORE_PASS o con una clave temporal.
+- Extras para pruebas: `--ei liga N --ei dia N --ei abrir N --ei bajar DP` (los usa `pruebas/capturas-android.sh` en el emulador).
+
 ## Compilación (GitHub Actions)
 - `compilador.yml`: compila cegcc una vez (1-2 h) y lo guarda en cache y en la release `compilador`.
 - `compilar.yml`: compila `Resultados.exe` (radio) y `ResultadosPC.exe` (PC), hace capturas con datos reales y publica una release `v2.0.N`.
