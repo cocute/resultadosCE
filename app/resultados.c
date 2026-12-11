@@ -751,7 +751,11 @@ static void pintaPartido(FILA *f, int y, int w, int pulsada)
     else {
         d_rrect(mitad - anchoT / 2 + S(6), y + S(12), anchoT - S(12), h - S(24), S(8), C_BARRA);
         s[0] = 0; wcscat(s, F(l, 6)); wcscat(s, L" - "); wcscat(s, F(l, 7));
-        d_text(mitad - anchoT / 2, y, anchoT, h, s, S(22), 1, !wcscmp(est, L"in") ? C_VERDE : C_BLANCO, 1);
+        {
+            int t = S(22);
+            while (t > S(14) && d_medir(s, t, 1) > anchoT - S(24)) t -= S(1);
+            d_text(mitad - anchoT / 2, y, anchoT, h, s, t, 1, !wcscmp(est, L"in") ? C_VERDE : C_BLANCO, 1);
+        }
     }
     /* camisetas */
     ico_camiseta(mitad - anchoT / 2 - cam / 2 - S(6), y + (h - cam) / 2 + S(2), cam, colorHex(F(l, 8), C_LOCAL), NULL);
