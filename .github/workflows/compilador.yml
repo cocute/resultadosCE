@@ -1,0 +1,52 @@
+name: Compilador para Windows CE (cegcc)
+
+# Compila una vez el compilador cegcc (arm-mingw32ce) y lo guarda en la cache
+# y en la release "compilador" (por si la cache caduca). Tarda 1-2 horas.
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/compilador.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CEGCC_COMMIT: 392b058298c7c6d7d4fefeb9afad7e82a55217d7
+  CEGCC_PREFIX: /opt/cegcc
+
+jobs:
+  cegcc:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    steps:
+      - name: Recuperar de la cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CEGCC_PREFIX }}
+          key: cegcc-arm-${{ env.CEGCC_COMMIT }}-sin-gdb-v1
+
+      - name: Compilar cegcc
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flex bison texinfo libgmp-dev libmpfr-dev libmpc-dev zlib1g-dev
+          git clone https://github.com/MaxKellermann/cegcc-build /tmp/cegcc-src
+          cd /tmp/cegcc-src
+          git checkout "$CEGCC_COMMIT"
+          git submodule update --init --depth 1
+          sed -i 's|\t--disable-werror$|\t--disable-werror --disable-gdb --disable-gdbserver --disable-sim --without-python|' build.sh
+          sudo mkdir -p "$CEGCC_PREFIX" && sudo chown "$USER" "$CEGCC_PREFIX"
+          mkdir /tmp/cegcc-out && cd /tmp/cegcc-out
+          /tmp/cegcc-src/build.sh --prefix="$CEGCC_PREFIX" -j "$(nproc)" > build.log 2>&1 || { tail -80 build.log; exit 1; }
+
+      - name: Guardar en la release "compilador"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -C / -czf /tmp/cegcc-arm.tar.gz opt/cegcc
+          gh release view compilador -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create compilador -R "$GITHUB_REPOSITORY" --title "Compilador cegcc (interno)" \
+              --notes "Compilador para Windows CE usado por GitHub Actions. No hace falta descargarlo." --prerelease --latest=false
+          gh release upload compilador /tmp/cegcc-arm.tar.gz -R "$GITHUB_REPOSITORY" --clobber
