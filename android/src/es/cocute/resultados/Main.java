@@ -52,7 +52,9 @@ public class Main extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         setContentView(p);
         if (Build.VERSION.SDK_INT >= 33)
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::atras);
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, new android.window.OnBackInvokedCallback() {
+                public void onBackInvoked() { atras(); }
+            });
     }
 
     void atras() { if (!p.atras()) finish(); }
@@ -138,7 +140,7 @@ class Pantalla extends View {
         dp = getResources().getDisplayMetrics().density;
         scroller = new OverScroller(c);
         toque = ViewConfiguration.get(c).getScaledTouchSlop();
-        setOnApplyWindowInsetsListener((v, ins) -> {
+        setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { public WindowInsets onApplyWindowInsets(View v, WindowInsets ins) {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets i = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                 insetArriba = i.top; insetAbajo = i.bottom;
@@ -148,7 +150,7 @@ class Pantalla extends View {
             calculaTotal();
             invalidate();
             return ins;
-        });
+        }});
     }
 
     float d(float v) { return v * dp; }
@@ -206,7 +208,7 @@ class Pantalla extends View {
         cargando = true;
         segundos = 0;
         final String url = SERVIDOR + (det ? "/deportes/partido?liga=" + CLAVE[detLiga] + "&id=" + detId : "/deportes?dia=" + dia);
-        new Thread(() -> {
+        new Thread(new Runnable() { public void run() {
             List<String[]> r = null;
             String err = null;
             try { r = descarga(url); }
@@ -214,8 +216,8 @@ class Pantalla extends View {
             catch (Exception e) { err = e.getMessage() != null ? e.getMessage() : e.toString(); }
             final List<String[]> rr = r;
             final String ee = err;
-            post(() -> recibe(id, det, rr, ee));
-        }).start();
+            post(new Runnable() { public void run() { recibe(id, det, rr, ee); } });
+        }}).start();
         invalidate();
     }
 
