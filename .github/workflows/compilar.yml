@@ -1,88 +1,75 @@
-name: Compilar y probar
+name: Compilar Resultados CE
 
 on:
   push:
+    branches: [main]
+    paths: ["app/**", "worker/**", "pruebas/**", "Resultados.ini", "LEEME.txt", ".github/workflows/compilar.yml"]
   workflow_dispatch:
+  workflow_run:   # en cuanto el compilador cegcc esté listo
+    workflows: ["Compilador para Windows CE (cegcc)"]
+    types: [completed]
 
 permissions:
   contents: write
 
+env:
+  CEGCC_COMMIT: 392b058298c7c6d7d4fefeb9afad7e82a55217d7
+  CEGCC_PREFIX: /opt/cegcc
+
 jobs:
-  windows:
-    runs-on: windows-latest
+  compilar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Probar el Worker con datos reales de ESPN
-        run: node pruebas/volcar.mjs
-
-      - name: Compilar para Windows CE (.NET Compact Framework 3.5)
-        shell: pwsh
-        run: ./compilar.ps1 -Version "1.0.${{ github.run_number }}"
-
-      - name: Capturas de pantalla (la misma app ejecutada en Windows)
-        shell: pwsh
-        run: |
-          Copy-Item Resultados.exe.config out/
-          New-Item -ItemType Directory -Force capturas | Out-Null
-          Start-Process node -ArgumentList "pruebas/servidor.mjs","8787" -WindowStyle Hidden
-          Start-Sleep 4
-          Add-Type -AssemblyName System.Drawing
-          function Captura($nombre, [string[]]$opciones) {
-            $p = Start-Process "out/Resultados.exe" -ArgumentList (@("-servidor","http://localhost:8787","-ventana","800x480") + $opciones) -PassThru
-            Start-Sleep 14
-            $bmp = New-Object System.Drawing.Bitmap 800, 480
-            $g = [System.Drawing.Graphics]::FromImage($bmp)
-            $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
-            $bmp.Save("capturas/$nombre.png", [System.Drawing.Imaging.ImageFormat]::Png)
-            $g.Dispose(); $bmp.Dispose()
-            if ($p.HasExited) { Write-Host "::warning::La app se cerró sola en la captura $nombre (código $($p.ExitCode))" } else { Stop-Process $p -Force }
-          }
-          # Busca días recientes con partidos ya jugados para enseñar el detalle
-          $claves = "esp.1","esp.2","eng.1","fra.1","ita.1","nba"
-          $elegido = @{}
-          foreach ($dia in 0, -1, -2, -3, -4, -5, -6) {
-            $t = (Invoke-WebRequest "http://localhost:8787/deportes?dia=$dia" -UseBasicParsing).Content
-            $liga = $null; $i = @{}
-            foreach ($l in $t -split "`n") {
-              $c = $l -split "`t"
-              if ($c[0] -eq "L") { $liga = $c[1]; $i[$liga] = 0 }
-              elseif ($c[0] -eq "P") {
-                if ($c[2] -ne "pre" -and $c[2] -ne "x" -and -not $elegido.ContainsKey($liga)) { $elegido[$liga] = @($dia, $i[$liga]) }
-                $i[$liga]++
-              }
-            }
-          }
-          Captura "1-lista-hoy-laliga" @("-liga","0")
-          Captura "2-lista-hoy-nba" @("-liga","5")
-          for ($n = 0; $n -lt 6; $n++) {
-            $k = $claves[$n]
-            if ($elegido.ContainsKey($k)) {
-              $d = $elegido[$k][0]; $j = $elegido[$k][1]
-              Captura "3-lista-$k" @("-liga","$n","-dia","$d")
-              Captura "4-partido-$k" @("-liga","$n","-dia","$d","-abrir","$j")
-              if ($k -eq "nba") { Captura "5-partido-nba-jugadores" @("-liga","$n","-dia","$d","-abrir","$j","-bajar","1000") }
-              if ($k -eq "esp.1" -or $k -eq "esp.2") { Captura "5-partido-$k-mas" @("-liga","$n","-dia","$d","-abrir","$j","-bajar","330") }
-            }
-          }
-
-      - uses: actions/upload-artifact@v4
+      # El compilador para Windows CE lo prepara el workflow "compilador.yml" (cache o release "compilador")
+      - name: Recuperar el compilador (cache)
+        id: cache
+        uses: actions/cache/restore@v4
         with:
-          name: capturas
-          path: capturas/
+          path: ${{ env.CEGCC_PREFIX }}
+          key: cegcc-arm-${{ env.CEGCC_COMMIT }}-sin-gdb-v1
+
+      - name: Recuperar el compilador (release)
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download compilador -R "$GITHUB_REPOSITORY" -p cegcc-arm.tar.gz -D /tmp || {
+            echo "::error::Todavía no está el compilador. Espera a que termine el workflow 'Compilador para Windows CE' y relanza este."; exit 1; }
+          sudo tar -C / -xzf /tmp/cegcc-arm.tar.gz
+
+      - name: Compilar Resultados.exe (radio, Windows CE ARM)
+        run: |
+          export PATH="$CEGCC_PREFIX/bin:$PATH"
+          mkdir -p salida/ce salida/pc
+          arm-mingw32ce-gcc -O2 -Wall -DUNICODE -D_UNICODE -DUNDER_CE app/resultados.c \
+            -o salida/ce/Resultados.exe -lwininet -lm
+          arm-mingw32ce-strip salida/ce/Resultados.exe
+          file salida/ce/Resultados.exe
+          cp Resultados.ini LEEME.txt salida/ce/
+
+      - name: Compilar ResultadosPC.exe (prueba en Windows 10/11)
+        run: |
+          sudo apt-get install -y gcc-mingw-w64-x86-64
+          x86_64-w64-mingw32-gcc -O2 -municode -mwindows -DUNICODE app/resultados.c \
+            -o salida/pc/ResultadosPC.exe -lwininet -lm
+          cp Resultados.ini salida/pc/
+
+      - name: Capturas con datos reales (mismo código de dibujo)
+        run: |
+          sudo apt-get install -y libcairo2-dev fonts-dejavu-core
+          gcc -DPREVIEW -O1 app/resultados.c -o /tmp/preview $(pkg-config --cflags --libs cairo) -lm
+          node pruebas/capturas.mjs /tmp/preview capturas
 
       - name: Empaquetar
-        shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force paquete/ce, paquete/pc | Out-Null
-          Copy-Item out/Resultados.exe, Resultados.ini, LEEME.txt paquete/ce/
-          if (Test-Path out/NETCFv35.wce.armv4i.cab) { Copy-Item out/NETCFv35.wce.armv4i.cab paquete/ce/ }
-          Copy-Item out/Resultados.exe, Resultados.ini, Resultados.exe.config paquete/pc/
-          Compress-Archive paquete/ce/* Resultados-WinCE.zip
-          Compress-Archive paquete/pc/* Resultados-PC.zip
+          (cd salida/ce && zip -q ../../Resultados-WinCE.zip *)
+          (cd salida/pc && zip -q ../../Resultados-PC.zip *)
 
       - uses: actions/upload-artifact@v4
         with:
@@ -90,13 +77,12 @@ jobs:
           path: |
             Resultados-WinCE.zip
             Resultados-PC.zip
+            capturas/
 
       - name: Publicar en Releases
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: pwsh
         run: |
-          gh release create "v1.0.${{ github.run_number }}" Resultados-WinCE.zip Resultados-PC.zip capturas/*.png `
-            --title "Resultados CE 1.0.${{ github.run_number }}" `
-            --notes "Resultados-WinCE.zip: para la pantalla del coche (Windows CE). Resultados-PC.zip: la misma app para probar en un PC con Windows." --latest
+          gh release create "v2.0.${{ github.run_number }}" Resultados-WinCE.zip Resultados-PC.zip capturas/*.png \
+            -R "$GITHUB_REPOSITORY" --title "Resultados CE 2.0.${{ github.run_number }}" --latest \
+            --notes "**Resultados-WinCE.zip**: para la radio (Windows CE, ARM). Copia la carpeta a la tarjeta (por ejemplo \`\\SDMemory\\APPS\\RESULTADOS\\\`) y ejecuta Resultados.exe. **Resultados-PC.zip**: la misma app para probar en un PC con Windows."

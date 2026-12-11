@@ -1,0 +1,79 @@
+H	Rayo	Athletic	0	5	post	Final	mié, 9 dic, 20:00	Estadio de Vallecas		Isidro Díaz de Mera	e30613	ee2523
+S	Goles	gol
+E	V	G	37'	Beñat Gerenabarrena (asist. Oihan Sancet)
+E	V	G	45'+2'	Oihan Sancet (asist. Iñaki Williams)
+E	V	G	64'	Iñigo Ruiz de Galarreta (asist. Alejandro Rego)
+E	V	G	73'	Aymeric Laporte (asist. Álex Berenguer)
+E	V	G	90'+2'	Álex Berenguer (asist. Nico Serrano)
+S	Tarjetas	tarjeta
+E	L	A	44'	Unai López
+E	V	A	44'	Beñat Gerenabarrena
+E	V	A	84'	Jesús Areso
+S	Cambios	cambio
+E	L	C	25'	Entra Andrei Ratiu, sale Iván Balliu
+E	L	C	25'	Entra Isi Palazón, sale Pedro Díaz
+E	L	C	25'	Entra Gnangoro, sale Mujaid Sadick
+E	V	C	25'	Entra Aymeric Laporte, sale Yeray Álvarez
+E	V	C	25'	Entra Johaneko Louis-Jean, sale Yuri Berchiche
+E	V	C	25'	Entra Oihan Sancet, sale Peio Canales
+E	V	C	60'	Entra Beñat Prados, sale Beñat Gerenabarrena
+E	V	C	60'	Entra Nico Williams, sale Robert Navarro
+E	V	C	60'	Entra Alejandro Rego, sale Oihan Sancet
+E	L	C	74'	Entra Pedro Díaz, sale Álvaro García
+E	L	C	74'	Entra Fran Pérez, sale Unai López
+E	L	C	75'	Entra Giorgi Tsitaishvili, sale Jorge de Frutos
+E	V	C	75'	Entra Mikel Jauregizar, sale Iñigo Ruiz de Galarreta
+E	L	C	81'	Entra Iván Balliu, sale Andrei Ratiu
+E	L	C	81'	Entra Randy Nteka, sale Sergio Camello
+E	V	C	81'	Entra Nico Serrano, sale Iñaki Williams
+S	Estadísticas	stats
+K	49.9%	Posesión	50.1%
+K	15	Tiros	9
+K	6	Tiros a puerta	6
+K	3	Córners	7
+K	8	Faltas	18
+K	6	Fueras de juego	3
+K	1	Amarillas	2
+K	0	Rojas	0
+K	1	Paradas	6
+K	346	Pases buenos	333
+S	Alineación Rayo Vallecano	camiseta	L
+J	25	Emil Audero	G	
+J	15	Mujaid Sadick	CD-L	1
+J	24	Florian Lejeune	CD-R	
+J	17	Adrià Pedrosa	LB	
+J	20	Iván Balliu	RB	1
+J	6	Pathé Ciss	CM	
+J	8	Unai López	LM	1
+J	4	Pedro Díaz	RM	1
+J	10	Sergio Camello	F	1
+J	18	Álvaro García	LF	1
+J	19	Jorge de Frutos	RF	1
+B	Entraron	
+J	21	Fran Pérez	SUB	
+J	36	Gnangoro Bouare Samake	SUB	
+J	7	Isi Palazón	SUB	
+J	11	Randy Nteka	SUB	
+J	14	Giorgi Tsitaishvili	SUB	
+J	2	Andrei Ratiu	SUB	1
+S	Alineación Athletic Club	camiseta	V
+J	1	Unai Simón	G	
+J	4	Aitor Paredes	CD-L	
+J	5	Yeray	CD-R	1
+J	17	Yuri Berchiche	LB	1
+J	12	Jesús Areso	RB	
+J	28	Peio Canales	AM	1
+J	16	Iñigo Ruiz de Galarreta	LM	1
+J	24	Beñat Gerenabarrena	RM	1
+J	9	Iñaki Williams	F	1
+J	7	Álex Berenguer	AM-L	
+J	23	Robert Navarro	AM-R	1
+B	Entraron	
+J	22	Nico Serrano	SUB	
+J	6	Beñat Prados	SUB	
+J	20	Alejandro Rego	SUB	
+J	18	Mikel Jauregizar	SUB	
+J	31	Johaneko Louis Jean	SUB	
+J	8	Oihan Sancet	SUB	1
+J	14	Aymeric Laporte	SUB	
+J	10	Nico Williams	SUB	

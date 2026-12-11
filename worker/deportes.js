@@ -67,6 +67,7 @@ const ordenar = cs => {
   const fuera = cs.find(c => c.homeAway === "away") || cs[1] || {};
   return [casa, fuera];
 };
+const colorEquipo = c => /^[0-9a-f]{6}$/i.test((c.team || {}).color || "") ? c.team.color : "";
 const nombreEquipo = c => (c.team && (c.team.shortDisplayName || c.team.displayName || c.team.name)) || "?";
 const tanteo = c => (c.score && typeof c.score === "object" ? c.score.displayValue : c.score) ?? "";
 
@@ -108,7 +109,7 @@ async function jornada(dia) {
       const [casa, fuera] = ordenar(comp.competitors || []);
       const [st, det] = estado(ev.status || comp.status, ev.date, dep, [casa, fuera]);
       out.push(linea("P", ev.id, st, det, nombreEquipo(casa), nombreEquipo(fuera),
-        st === "pre" ? "" : tanteo(casa), st === "pre" ? "" : tanteo(fuera)));
+        st === "pre" ? "" : tanteo(casa), st === "pre" ? "" : tanteo(fuera), colorEquipo(casa), colorEquipo(fuera)));
     }
   });
   return out.join("\n") + "\n";
@@ -124,13 +125,14 @@ async function partido(liga, id) {
   const idCasa = String(casa.id || (casa.team || {}).id || "");
   const [st, det] = estado(comp.status, comp.date, dep, [casa, fuera]);
   const gi = s.gameInfo || {};
-  const info = [];
-  if (comp.date) info.push(new Intl.DateTimeFormat("es-ES", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(comp.date)));
-  if (gi.venue && gi.venue.fullName) info.push(gi.venue.fullName);
-  if (gi.attendance) info.push(Number(gi.attendance).toLocaleString("es-ES") + " espect.");
+  const fecha = comp.date ? new Intl.DateTimeFormat("es-ES", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(comp.date)) : "";
+  const estadio = (gi.venue && gi.venue.fullName) || "";
+  const publico = gi.attendance ? Number(gi.attendance).toLocaleString("es-ES") : "";
   const arbitro = (gi.officials || [])[0];
-  if (arbitro && dep === "soccer") info.push("Árbitro: " + (arbitro.displayName || arbitro.fullName || ""));
-  const out = [linea("H", nombreEquipo(casa), nombreEquipo(fuera), st === "pre" ? "" : tanteo(casa), st === "pre" ? "" : tanteo(fuera), st, det, info.join(" · "))];
+  const arb = arbitro && dep === "soccer" ? (arbitro.displayName || arbitro.fullName || "") : "";
+  // H local visitante golesL golesV estado detalle fecha estadio publico arbitro colorL colorV
+  const out = [linea("H", nombreEquipo(casa), nombreEquipo(fuera), st === "pre" ? "" : tanteo(casa), st === "pre" ? "" : tanteo(fuera), st, det,
+    fecha, estadio, publico, arb, colorEquipo(casa), colorEquipo(fuera))];
   const lado = teamId => teamId == null ? "-" : String(teamId) === idCasa ? "L" : "V";
   if (dep === "soccer") await futbol(s, liga, id, comp, st, lado, idCasa, out);
   else baloncesto(s, casa, fuera, st, idCasa, out);
@@ -170,18 +172,18 @@ async function futbol(s, liga, id, comp, st, lado, idCasa, out) {
       }
     } catch (e) { /* sin detalles */ }
   }
-  const sec = (titulo, iconos, vacio) => {
+  const sec = (titulo, iconos, vacio, icono) => {
     const l = evs.filter(e => iconos.includes(e.ic));
     if (!l.length && !vacio) return;
-    out.push(linea("S", titulo));
+    out.push(linea("S", titulo, icono));
     if (!l.length) out.push(linea("X", vacio));
     for (const e of l) out.push(linea("E", e.lado, e.ic, e.min, e.texto + (e.ic === "O" ? " (p.p.)" : e.ic === "P" ? " (pen.)" : e.ic === "M" ? " (penalti fallado)" : "")));
   };
   if (st === "pre") out.push(linea("X", "El partido aún no ha empezado."));
   else {
-    sec("Goles", "GOPM", "Sin goles");
-    sec("Tarjetas", "AR", "Sin tarjetas");
-    sec("Cambios", "C");
+    sec("Goles", "GOPM", "Sin goles", "gol");
+    sec("Tarjetas", "AR", "Sin tarjetas", "tarjeta");
+    sec("Cambios", "C", null, "cambio");
   }
 
   // Estadísticas
@@ -195,7 +197,7 @@ async function futbol(s, liga, id, comp, st, lado, idCasa, out) {
     const val = (t, n) => { const x = (t.statistics || []).find(z => z.name === n); return x ? x.displayValue : null; };
     const filas = NOMBRES.map(([n, et, suf]) => [val(ec, n), et, val(ef, n), suf]).filter(f => f[0] != null && f[2] != null);
     if (filas.length && st !== "pre") {
-      out.push(linea("S", "Estadísticas"));
+      out.push(linea("S", "Estadísticas", "stats"));
       for (const [a, et, b, suf] of filas) out.push(linea("K", a + (suf || ""), et, b + (suf || "")));
     }
   }
@@ -204,9 +206,10 @@ async function futbol(s, liga, id, comp, st, lado, idCasa, out) {
   for (const r of s.rosters || []) {
     const lista = r.roster || [];
     if (!lista.length) continue;
-    out.push(linea("S", "Alineación " + ((r.team || {}).shortDisplayName || (r.team || {}).displayName || "")));
-    out.push(linea("T", "Jugador", "Pos."));
-    const fila = j => linea("F", (j.jersey ? j.jersey + "  " : "") + ((j.athlete || {}).displayName || "") + (j.subbedOut ? "  ↓" : ""), (j.position || {}).abbreviation || "");
+    const ladoR = r.homeAway ? (r.homeAway === "home" ? "L" : "V") : String((r.team || {}).id) === idCasa ? "L" : "V";
+    out.push(linea("S", "Alineación " + ((r.team || {}).shortDisplayName || (r.team || {}).displayName || ""), "camiseta", ladoR));
+    // J dorsal nombre posición sustituido(1/0)
+    const fila = j => linea("J", j.jersey || "", (j.athlete || {}).displayName || "", (j.position || {}).abbreviation || "", j.subbedOut ? "1" : "");
     for (const j of lista.filter(j => j.starter)) out.push(fila(j));
     const sup = lista.filter(j => !j.starter && j.subbedIn);
     if (sup.length) { out.push(linea("B", "Entraron", "")); for (const j of sup) out.push(fila(j)); }
@@ -220,7 +223,7 @@ function baloncesto(s, casa, fuera, st, idCasa, out) {
   const lc = c => (c.linescores || []).map(l => l.displayValue ?? l.value ?? "");
   const pc = lc(casa), pf = lc(fuera), n = Math.max(pc.length, pf.length);
   if (n) {
-    out.push(linea("S", "Parciales"));
+    out.push(linea("S", "Parciales", "reloj"));
     const cab = ["Equipo"];
     for (let i = 0; i < n; i++) cab.push(i < 4 ? `${i + 1}º` : `P${i - 3}`);
     out.push(linea("T", ...cab, "Total"));
@@ -238,7 +241,7 @@ function baloncesto(s, casa, fuera, st, idCasa, out) {
     const val = (t, n) => { const x = (t.statistics || []).find(z => z.name === n); return x ? x.displayValue : null; };
     const pct = (v, n) => v != null && /Pct$/.test(n) && !/%/.test(v) ? v + "%" : v;
     const filas = NOMBRES.map(([n, et]) => [pct(val(ec, n), n), et, pct(val(ef, n), n)]).filter(f => f[0] != null && f[2] != null);
-    if (filas.length) { out.push(linea("S", "Estadísticas")); for (const f of filas) out.push(linea("K", ...f)); }
+    if (filas.length) { out.push(linea("S", "Estadísticas", "stats")); for (const f of filas) out.push(linea("K", ...f)); }
   }
   // Jugadores
   const COLS = [["MIN", "MIN"], ["PTS", "PTS"], ["REB", "REB"], ["AST", "AST"], ["FG", "TC"], ["3PT", "3P"], ["FT", "TL"], ["STL", "ROB"], ["BLK", "TAP"], ["TO", "PÉR"], ["+/-", "+/-"]];
@@ -249,7 +252,7 @@ function baloncesto(s, casa, fuera, st, idCasa, out) {
     if (!est) continue;
     const et = (est.labels || est.names || []).map(x => String(x).toUpperCase());
     const cols = COLS.filter(([k]) => et.includes(k));
-    out.push(linea("S", (p.team || {}).shortDisplayName || (p.team || {}).displayName || "Jugadores"));
+    out.push(linea("S", (p.team || {}).shortDisplayName || (p.team || {}).displayName || "Jugadores", "balon", String((p.team || {}).id) === idCasa ? "L" : "V"));
     out.push(linea("T", "Jugador", ...cols.map(c => c[1])));
     const atl = est.athletes || [];
     const fila = (tipo, nombre, stats) => out.push(linea(tipo, nombre, ...cols.map(([k]) => (stats || [])[et.indexOf(k)] ?? "")));
