@@ -606,7 +606,9 @@ class Pantalla extends View {
         if (est.equals("in")) {
             rrect(c, x, y, w, h, h / 2, VERDE);
             circulo(c, x + h / 2, y + h / 2, d(3.5f), BLANCO);
-            texto(c, det, x + h * 0.8f, y, w - h, h, d(13), true, rgb(10, 30, 15), 1);
+            float t = d(13);
+            while (t > d(9) && medir(det, t, true) > w - h * 0.8f - d(4)) t -= d(0.5f);
+            texto(c, det, x + h * 0.8f, y, w - h * 0.8f - d(4), h, t, true, rgb(10, 30, 15), 1);
         } else if (est.equals("pre")) {
             reloj(c, x + w / 2, y - d(6), d(7), GRIS);
             texto(c, det, x, y + d(4), w, h, d(17), true, BLANCO, 1);
